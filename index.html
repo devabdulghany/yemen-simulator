@@ -1,0 +1,1462 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>محاكي اليمن — الشاص والطعوس</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --gold: #e0a63b;
+      --gold-light: #f6cf77;
+      --glass: rgba(12, 14, 18, 0.72);
+      --border: rgba(224, 166, 59, 0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background: #14100b; color: #f8f5ef;
+    }
+    #game-container { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; }
+    canvas { display: block; }
+    #game-container > canvas { width: 100% !important; height: 100% !important; }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #f2c15d 0%, #ba7c16 100%);
+      color: #161006;
+      border: 1px solid rgba(255, 236, 184, 0.65);
+      box-shadow: 0 6px 22px rgba(224, 166, 59, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-gold:active { transform: translateY(1px) scale(0.98); }
+
+    .btn-dark {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f6f0e6;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+    .btn-dark:hover { background: rgba(255, 255, 255, 0.16); transform: translateY(-1px); }
+    .btn-dark:active { transform: translateY(1px) scale(0.98); }
+
+    .touch-btn {
+      background: rgba(14, 17, 22, 0.64);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+      touch-action: none;
+      transition: transform 0.08s ease, background 0.08s ease;
+    }
+    .touch-btn.active { transform: scale(0.92); background: rgba(224, 166, 59, 0.45); border-color: var(--gold-light); }
+
+    .pedal-gas {
+      background: linear-gradient(180deg, rgba(242, 191, 86, 0.94), rgba(168, 108, 18, 0.94));
+      border: 2px solid rgba(255, 236, 178, 0.78);
+      color: #1a1205;
+      box-shadow: 0 8px 24px rgba(224, 166, 59, 0.4);
+      touch-action: none;
+    }
+    .pedal-gas.active { transform: scale(0.94) translateY(3px); filter: brightness(1.15); }
+
+    .pedal-brake {
+      background: linear-gradient(180deg, rgba(220, 225, 232, 0.94), rgba(108, 116, 130, 0.94));
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      color: #15181d;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      touch-action: none;
+    }
+    .pedal-brake.active { transform: scale(0.94) translateY(3px); filter: brightness(0.88); }
+
+    #toast-msg { transition: opacity 0.32s ease, transform 0.32s ease; }
+    .hidden-screen { display: none !important; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(224,166,59,0.5); border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- إشعار عائم -->
+  <div id="toast-msg" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-3">
+    <div class="glass px-5 py-2.5 rounded-full text-sm md:text-base font-bold text-amber-200 flex items-center gap-2 whitespace-nowrap">
+      <span id="toast-icon">🏜️</span>
+      <span id="toast-text">مرحباً بك في عالم الطعوس</span>
+    </div>
+  </div>
+
+  <!-- ==================== القائمة الرئيسية ==================== -->
+  <div id="main-menu" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-t from-black/75 via-black/15 to-black/30">
+    <div class="glass rounded-3xl w-full max-w-md p-6 md:p-7 text-center">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-bold mb-3">
+        <span>🏜️</span><span>عالم مفتوح بدون حواجز • طريق إسفلتي + طعوس</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-black tracking-tight text-amber-100 drop-shadow">
+        محاكي اليمن
+      </h1>
+      <p class="text-amber-300/95 text-sm font-bold mt-1 mb-5">
+        الشاص 79 بيك أب • الطعوس والمرتفعات
+      </p>
+
+      <div class="space-y-2.5">
+        <button id="btn-start" class="btn-gold w-full py-3.5 rounded-2xl text-lg font-black flex items-center justify-center gap-2">
+          <span>انطلق للطعوس</span><span>🚙</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-open-garage" class="btn-dark py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5">
+            <span>🛠️</span><span>الكراج</span>
+          </button>
+          <button id="btn-open-env" class="btn-dark py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5">
+            <span>🌤️</span><span>الوقت والطقس</span>
+          </button>
+        </div>
+        <button id="btn-open-help" class="btn-dark w-full py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5">
+          <span>🎮</span><span>أزرار التحكم</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة الكراج ==================== -->
+  <div id="modal-garage" class="fixed inset-0 z-40 hidden-screen flex items-end md:items-center justify-start md:justify-end p-3 md:p-6 pointer-events-none">
+    <div class="glass rounded-3xl w-full md:w-[370px] p-5 pointer-events-auto max-h-[82vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-black text-amber-200 flex items-center gap-2"><span>🛠️</span> كراج الشاص</h2>
+        <button data-close="modal-garage" class="btn-dark px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
+      </div>
+
+      <p class="text-[11px] text-amber-200/80 mb-3 bg-white/5 rounded-xl px-3 py-2 border border-white/10">
+        اسحب على الشاشة لتدوير الكاميرا حول الشاص بحرية
+      </p>
+
+      <div class="mb-4">
+        <p class="text-xs text-white/75 mb-2 font-bold">حالة مجسم الهايلوكس (glTF):</p>
+        <div id="model-status-garage" class="bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-amber-200 mb-2">
+          جاري البحث عن ./models/hilux/scene.gltf ...
+        </div>
+        <div id="model-progress-wrap" class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-2 hidden">
+          <div id="model-progress-bar" class="h-full bg-amber-400 rounded-full transition-all" style="width: 0%;"></div>
+        </div>
+        <label class="btn-dark w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+          <span>📂</span><span>تحميل مجسم خارجي (.glb / .gltf)</span>
+          <input id="input-local-gltf" type="file" accept=".glb,.gltf" class="hidden" />
+        </label>
+        <div class="mt-2.5 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+          <div class="flex items-center justify-between text-[11px] text-white/80 font-bold mb-1">
+            <span>مضاعف حجم المجسم</span>
+            <span id="scale-mult-val" class="text-amber-300 font-mono">1.00x</span>
+          </div>
+          <input id="scale-mult-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full accent-amber-400" />
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <p class="text-xs text-white/75 mb-2 font-bold">لون الطلاء المعدني (Clearcoat):</p>
+        <div id="color-list" class="flex flex-wrap gap-2.5"></div>
+      </div>
+
+      <div class="space-y-2 mb-4">
+        <button id="toggle-stripes" class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-between bg-white/5 border-white/15">
+          <span>خطوط الوكالة الجانبية (الشطرطون)</span>
+          <span id="stripes-state" class="text-amber-300">مفعّل</span>
+        </button>
+        <button id="toggle-cargo" class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-between bg-white/5 border-white/15">
+          <span>حمولة الحوض (شراع، جالون، عدة، استبنة)</span>
+          <span id="cargo-state" class="text-amber-300">مفعّل</span>
+        </button>
+        <button id="toggle-bullbar" class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-between bg-white/5 border-white/15">
+          <span>الدعامية الأمامية (Bull Bar)</span>
+          <span id="bullbar-state" class="text-amber-300">مفعّل</span>
+        </button>
+        <button id="toggle-drive-spawn" class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-between bg-white/5 border-white/15">
+          <span>نقطة الانطلاق</span>
+          <span id="spawn-state" class="text-amber-300">الطعوس</span>
+        </button>
+      </div>
+
+      <button data-close="modal-garage" class="btn-gold w-full py-2.5 rounded-xl text-sm font-black">اعتماد الشاص</button>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة الوقت والطقس ==================== -->
+  <div id="modal-env" class="fixed inset-0 z-40 hidden-screen flex items-center justify-center p-4 bg-black/35">
+    <div class="glass rounded-3xl w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-black text-amber-200 flex items-center gap-2"><span>🌤️</span> الوقت والطقس</h2>
+        <button data-close="modal-env" class="btn-dark px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
+      </div>
+      <p class="text-xs text-white/75 mb-2 font-bold">الوقت:</p>
+      <div id="time-options" class="grid grid-cols-2 gap-2 mb-4"></div>
+      <p class="text-xs text-white/75 mb-2 font-bold">الطقس:</p>
+      <div id="weather-options" class="grid grid-cols-2 gap-2 mb-4"></div>
+      <button data-close="modal-env" class="btn-gold w-full py-2.5 rounded-xl text-sm font-black">تطبيق</button>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة أزرار التحكم ==================== -->
+  <div id="modal-help" class="fixed inset-0 z-40 hidden-screen flex items-center justify-center p-4 bg-black/35">
+    <div class="glass rounded-3xl w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black text-amber-200 flex items-center gap-2"><span>🎮</span> أزرار التحكم</h2>
+        <button data-close="modal-help" class="btn-dark px-3 py-1.5 rounded-xl text-xs font-bold">إغلاق ✕</button>
+      </div>
+      <div class="space-y-2 text-sm text-white/90 leading-relaxed bg-white/5 rounded-2xl p-3.5 border border-white/10">
+        <p>• <b>W / ↑</b>: بنزين وتسارع</p>
+        <p>• <b>S / ↓</b>: فرامل، وعند التوقف يرجع للخلف <b>(R)</b> تلقائياً</p>
+        <p>• <b>A / D</b> أو <b>← / →</b>: توجيه يمين ويسار</p>
+        <p>• <b>Space</b>: جلنط (فرامل يد)</p>
+        <p>• <b>4</b>: تشغيل/إطفاء الدبل الثقيل (<b>4L / 4H</b>)</p>
+        <p>• <b>C</b>: تغيير الكاميرا (قريبة، بعيدة، كبوت، داخلية)</p>
+        <p>• <b>L</b>: الأنوار الأمامية | <b>H</b>: البوق | <b>R</b>: تبديل D/R</p>
+      </div>
+      <button data-close="modal-help" class="btn-gold w-full py-2.5 rounded-xl text-sm font-black mt-4">جاهز!</button>
+    </div>
+  </div>
+
+  <!-- ==================== واجهة القيادة (HUD) ==================== -->
+  <div id="hud" class="fixed inset-0 z-20 hidden-screen pointer-events-none flex flex-col justify-between p-3 md:p-4">
+    <!-- الشريط العلوي -->
+    <div class="flex items-start justify-between gap-2">
+      <!-- معلومات السطح والدبل والبوصلة -->
+      <div class="glass rounded-2xl px-3.5 py-2.5 min-w-[190px] pointer-events-auto">
+        <div class="flex items-center justify-between gap-3 text-xs font-bold mb-1">
+          <span class="text-white/75">السطح:</span>
+          <span id="hud-surface" class="text-amber-300">رمل طعوس 🏜️</span>
+        </div>
+        <div class="flex items-center justify-between gap-3 text-xs font-bold mb-1">
+          <span class="text-white/75">الدفع:</span>
+          <span id="hud-drive" class="text-emerald-300">4H • دفع رباعي</span>
+        </div>
+        <div class="flex items-center justify-between gap-3 text-xs font-bold mb-1">
+          <span class="text-white/75">المجسم:</span>
+          <span id="hud-model-badge" class="text-amber-200">المدمج (جاري الفحص)</span>
+        </div>
+        <div class="flex items-center justify-between gap-3 text-xs font-bold">
+          <span class="text-white/75">الارتفاع:</span>
+          <span class="text-amber-200 font-mono"><span id="hud-elev">12</span> م</span>
+        </div>
+      </div>
+
+      <!-- أزرار سريعة + خريطة مصغرة -->
+      <div class="flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="flex flex-wrap justify-end gap-1.5">
+          <button id="btn-hud-gear" class="glass px-3 py-2 rounded-xl text-xs font-black text-amber-300 hover:bg-white/15" title="تعشيق D/R">D/R</button>
+          <button id="btn-hud-4x4" class="glass px-3 py-2 rounded-xl text-xs font-black text-emerald-300 hover:bg-white/15" title="دبل (4)">4x4</button>
+          <button id="btn-hud-lights" class="glass px-2.5 py-2 rounded-xl text-xs font-bold text-amber-100 hover:bg-white/15" title="أنوار (L)">💡</button>
+          <button id="btn-hud-horn" class="glass px-2.5 py-2 rounded-xl text-xs font-bold text-amber-200 hover:bg-white/15" title="بوق (H)">📢</button>
+          <button id="btn-hud-radio" class="glass px-2.5 py-2 rounded-xl text-xs font-bold text-amber-200 hover:bg-white/15" title="راديو"><span id="radio-icon">🔇</span></button>
+          <button id="btn-hud-cam" class="glass px-2.5 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/15 flex items-center gap-1" title="كاميرا (C)">
+            <span>🎥</span><span class="hidden sm:inline" id="cam-label">قريبة</span>
+          </button>
+          <button id="btn-hud-garage" class="glass px-2.5 py-2 rounded-xl text-xs font-bold text-amber-200 hover:bg-white/15" title="الكراج (G)">🛠️</button>
+          <button id="btn-hud-menu" class="glass px-2.5 py-2 rounded-xl text-xs font-bold text-amber-300 hover:bg-white/15">القائمة</button>
+        </div>
+        <div class="glass rounded-2xl p-1.5 hidden sm:block">
+          <canvas id="minimap" width="112" height="112" class="rounded-xl bg-black/45"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- الشريط السفلي -->
+    <div class="flex items-end justify-between gap-2 pb-1">
+      <!-- أزرار التوجيه (يمين RTL) -->
+      <div class="flex items-center gap-2 pointer-events-auto md:opacity-80 hover:opacity-100 transition-opacity">
+        <button id="touch-right" class="touch-btn w-14 h-14 md:w-16 md:h-16 rounded-2xl flex items-center justify-center text-2xl font-black text-white">▶</button>
+        <button id="touch-left" class="touch-btn w-14 h-14 md:w-16 md:h-16 rounded-2xl flex items-center justify-center text-2xl font-black text-white">◀</button>
+      </div>
+
+      <!-- عداد السرعة والترس -->
+      <div class="glass rounded-2xl px-4 py-2 md:px-6 md:py-3 text-center min-w-[138px]">
+        <div class="flex items-baseline justify-center gap-1">
+          <span id="hud-speed" class="text-3xl md:text-4xl font-black text-amber-300 font-mono leading-none">0</span>
+          <span class="text-[11px] font-bold text-white/75">كم/س</span>
+        </div>
+        <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden mt-1.5 mb-1">
+          <div id="hud-rpm-bar" class="h-full bg-gradient-to-l from-rose-500 via-amber-400 to-emerald-400 rounded-full" style="width: 10%;"></div>
+        </div>
+        <div class="text-xs font-black tracking-wide" id="hud-gear-wrap">
+          <span id="hud-gear" class="text-amber-200">N</span>
+          <span class="text-white/40 mx-1">•</span>
+          <span id="hud-4x4-badge" class="text-emerald-300">4H</span>
+        </div>
+      </div>
+
+      <!-- دواسات اللمس (يسار RTL) -->
+      <div class="flex items-end gap-2 pointer-events-auto md:opacity-80 hover:opacity-100 transition-opacity">
+        <button id="touch-brake" class="pedal-brake w-14 h-16 md:w-16 md:h-20 rounded-2xl flex flex-col items-center justify-center font-extrabold text-[10px]">
+          <span class="text-lg leading-none">▼</span><span>فرامل/R</span>
+        </button>
+        <button id="touch-gas" class="pedal-gas w-14 h-20 md:w-16 md:h-24 rounded-2xl flex flex-col items-center justify-center font-extrabold text-[11px]">
+          <span class="text-lg leading-none">▲</span><span>بنزين</span>
+        </button>
+      </div>
+    </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // =========================================================================
+    // الإعدادات والحالة العامة
+    // =========================================================================
+    const WORLD_SIZE = 760;
+    const ROAD_WIDTH = 13.0;
+
+    const CAR_COLORS = [
+      { name: 'بيج صحراوي وكالة', hex: '#d8c5a0', stripe: 'gold' },
+      { name: 'أبيض لؤلؤي',       hex: '#f3f5f8', stripe: 'orange' },
+      { name: 'رمادي معدني',      hex: '#6d747d', stripe: 'silver' },
+      { name: 'عنابي داكن',       hex: '#6e1d24', stripe: 'gold' },
+      { name: 'زيتي عسكري',       hex: '#4f5d42', stripe: 'silver' },
+      { name: 'أزرق كحلي',        hex: '#1e3a5f', stripe: 'silver' }
+    ];
+
+    const TIME_MODES = {
+      sunrise: { label: 'شروق ذهبي', icon: '🌅', top: 0x3b4d7a, mid: 0xe6955e, bot: 0xf8cf8b, fog: 0xdca478, sun: 0xffc68f, sunI: 1.4, ambI: 0.65, night: false, pos: [120, 42, -90] },
+      day:     { label: 'نهار ساطع', icon: '☀️', top: 0x266ab0, mid: 0x7cb7e8, bot: 0xdfedf8, fog: 0xd0d9dc, sun: 0xfff8e8, sunI: 1.85, ambI: 0.8,  night: false, pos: [70, 140, 60] },
+      sunset:  { label: 'غروب خلاب', icon: '🌇', top: 0x2b1f42, mid: 0xcf5b3a, bot: 0xf2a55e, fog: 0xb8664e, sun: 0xff8c52, sunI: 1.3, ambI: 0.52, night: false, pos: [-120, 34, -70] },
+      night:   { label: 'ليل هادئ',  icon: '🌙', top: 0x050912, mid: 0x0d172a, bot: 0x18243c, fog: 0x0c1424, sun: 0x8ea9db, sunI: 0.35, ambI: 0.24, night: true,  pos: [-40, 90, 40] }
+    };
+
+    const WEATHER_MODES = {
+      clear:  { label: 'صافٍ',          icon: '✨', fogD: 0.0022, dustStorm: false },
+      cloudy: { label: 'غائم',          icon: '☁️', fogD: 0.0042, dustStorm: false },
+      fog:    { label: 'ضباب رملي',     icon: '🌫️', fogD: 0.0095, dustStorm: false },
+      storm:  { label: 'عاصفة غبار خفيفة', icon: '🌪️', fogD: 0.0115, dustStorm: true }
+    };
+
+    const state = {
+      mode: 'menu', // menu | garage | playing
+      carColor: localStorage.getItem('yemen_shas_color') || '#d8c5a0',
+      stripeStyle: 'gold',
+      showStripes: true,
+      showCargo: true,
+      showBullbar: true,
+      spawnOnDunes: true,
+      timeMode: 'day',
+      weatherMode: 'clear',
+      lightsOn: false,
+      driveMode: '4H', // 2H | 4H | 4L
+      manualReverse: false,
+      cameraMode: 0, // 0 قريبة | 1 بعيدة | 2 كبوت | 3 داخلية
+      // الفيزياء
+      x: 18, z: 12, y: 0,
+      yaw: -0.45,
+      vx: 0, vz: 0,
+      speed: 0, // موجب = أمام، سالب = خلف
+      steering: 0,
+      onSand: true,
+      pitch: 0, roll: 0,
+      bodyPitchDyn: 0, bodyRollDyn: 0,
+      radioOn: false
+    };
+
+    const input = { forward: false, back: false, left: false, right: false, brake: false };
+
+    // =========================================================================
+    // دوال التضاريس المفتوحة (طريق إسفلتي + طعوس وكثبان رملية عالية وناعمة)
+    // =========================================================================
+    function getRoadCenterX(z) {
+      return Math.sin(z * 0.012) * 32 + Math.cos(z * 0.005) * 18 - 18;
+    }
+
+    function getTerrainHeight(x, z) {
+      const roadX = getRoadCenterX(z);
+      const distFromRoad = Math.abs(x - roadX);
+
+      // ارتفاع الطريق نفسه (متموج بلطف)
+      const roadY = Math.sin(z * 0.011) * 2.2 + Math.cos(z * 0.004) * 1.4;
+
+      // ارتفاع الطعوس والكثبان الرملية (خارج الطريق)
+      const dune1 = Math.sin(x * 0.022 + z * 0.014) * 8.5;
+      const dune2 = Math.cos(x * 0.015 - z * 0.024) * 6.5;
+      const dune3 = Math.sin(x * 0.048 + z * 0.036) * 2.2;
+      const megaDune = Math.max(0, Math.sin(x * 0.008) * Math.cos(z * 0.008)) * 18;
+      const sandY = dune1 + dune2 + dune3 + megaDune + 1.5;
+
+      // دمج ناعم جداً بين الطريق والطعوس (بدون أي حواجز!)
+      const blend = THREE.MathUtils.smoothstep(distFromRoad, ROAD_WIDTH * 0.55, ROAD_WIDTH * 0.55 + 14);
+      let h = THREE.MathUtils.lerp(roadY, sandY, blend);
+
+      // جبال بعيدة عند حافة العالم لتشكيل أفق طبيعي
+      const edgeDist = Math.max(Math.abs(x), Math.abs(z));
+      if (edgeDist > WORLD_SIZE * 0.42) {
+        const mBlend = THREE.MathUtils.smoothstep(edgeDist, WORLD_SIZE * 0.42, WORLD_SIZE * 0.5);
+        h += mBlend * (38 + Math.sin(x * 0.03 + z * 0.03) * 16);
+      }
+      return h;
+    }
+
+    function isPointOnRoad(x, z) {
+      return Math.abs(x - getRoadCenterX(z)) < ROAD_WIDTH * 0.52;
+    }
+
+    // =========================================================================
+    // خامات إجرائية (CanvasTexture)
+    // =========================================================================
+    function createSandTextures() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d9b27c'; ctx.fillRect(0, 0, 512, 512);
+      // تموجات الرياح (Sand Ripples)
+      for (let y = 0; y < 512; y += 8) {
+        const wave = Math.sin(y * 0.25) * 12;
+        ctx.fillStyle = y % 16 === 0 ? 'rgba(255, 232, 190, 0.22)' : 'rgba(155, 112, 62, 0.16)';
+        ctx.fillRect(0, y, 512, 4);
+      }
+      for (let i = 0; i < 12000; i++) {
+        const v = Math.random() > 0.5 ? 255 : 120;
+        ctx.fillStyle = `rgba(${v},${v * 0.85},${v * 0.65},0.12)`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      const map = new THREE.CanvasTexture(c);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(36, 36);
+      map.anisotropy = 8;
+
+      const bc = document.createElement('canvas'); bc.width = 256; bc.height = 256;
+      const bctx = bc.getContext('2d');
+      bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 8) {
+        bctx.fillStyle = y % 16 === 0 ? '#a8a8a8' : '#585858';
+        bctx.fillRect(0, y, 256, 4);
+      }
+      const bumpMap = new THREE.CanvasTexture(bc);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(36, 36);
+      return { map, bumpMap };
+    }
+
+    function createAsphaltTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#2d3035'; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 15000; i++) {
+        const v = 36 + Math.floor(Math.random() * 34);
+        ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      // رمل متداخل مع حواف الإسفلت
+      const gL = ctx.createLinearGradient(0, 0, 90, 0);
+      gL.addColorStop(0, 'rgba(217,178,124,0.85)'); gL.addColorStop(1, 'rgba(217,178,124,0)');
+      ctx.fillStyle = gL; ctx.fillRect(0, 0, 90, 512);
+      const gR = ctx.createLinearGradient(512 - 90, 0, 512, 0);
+      gR.addColorStop(0, 'rgba(217,178,124,0)'); gR.addColorStop(1, 'rgba(217,178,124,0.85)');
+      ctx.fillStyle = gR; ctx.fillRect(512 - 90, 0, 90, 512);
+
+      // خطوط جانبية وخط وسط أصفر متقطع
+      ctx.fillStyle = '#e8e2d5'; ctx.fillRect(46, 0, 9, 512); ctx.fillRect(457, 0, 9, 512);
+      ctx.fillStyle = '#ebb938'; ctx.fillRect(250, 32, 12, 175); ctx.fillRect(250, 290, 12, 175);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function createToyotaTextTexture(text, bg, fg, w = 512, h = 110) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = fg;
+      ctx.font = `900 ${Math.floor(h * 0.68)}px Cairo, Arial, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 2);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createShasStripeTexture(baseColor, withStripe, style) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseColor; ctx.fillRect(0, 0, 512, 160);
+      if (withStripe) {
+        const palettes = {
+          gold:   ['#6b1d1d', '#b8421b', '#e2ab3a', '#3d2514'],
+          orange: ['#7f1d1d', '#ea580c', '#facc15', '#431407'],
+          silver: ['#1e293b', '#475569', '#cbd5e1', '#0f172a']
+        };
+        const p = palettes[style] || palettes.gold;
+        ctx.fillStyle = p[0]; ctx.fillRect(0, 52, 512, 14);
+        ctx.fillStyle = p[1]; ctx.fillRect(0, 66, 512, 12);
+        ctx.fillStyle = p[2]; ctx.fillRect(0, 78, 512, 10);
+        ctx.fillStyle = p[3]; ctx.fillRect(0, 88, 512, 5);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px Arial, sans-serif';
+        ctx.fillText('LAND CRUISER 70', 22, 44);
+        ctx.font = 'bold 16px Arial, sans-serif';
+        ctx.fillText('4WD • V6 4.0', 380, 44);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createTireTreadTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#181a1d'; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#0c0d0f';
+      for (let y = 0; y < 256; y += 22) {
+        ctx.fillRect(8, y, 62, 12);
+        ctx.fillRect(88, y + 6, 80, 12);
+        ctx.fillRect(186, y, 62, 12);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 1);
+      return tex;
+    }
+
+    function createLicensePlateTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 80;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f5f2e8'; ctx.fillRect(0, 0, 256, 80);
+      ctx.strokeStyle = '#1b1d21'; ctx.lineWidth = 5; ctx.strokeRect(3, 3, 250, 74);
+      ctx.fillStyle = '#b91c1c'; ctx.fillRect(6, 6, 44, 68);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Cairo'; ctx.fillText('اليمن', 9, 46);
+      ctx.fillStyle = '#111111'; ctx.font = 'bold 34px monospace'; ctx.fillText('79/4401', 66, 52);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // =========================================================================
+    // الصوت التفاعلي (Web Audio API: محرك 6 سلندر + بوق + راديو + ريوس)
+    // =========================================================================
+    let audioCtx = null, engOsc1 = null, engOsc2 = null, engGain = null, radioTimer = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        engOsc1 = audioCtx.createOscillator(); engOsc1.type = 'sawtooth';
+        engOsc2 = audioCtx.createOscillator(); engOsc2.type = 'triangle';
+        engOsc1.frequency.value = 46; engOsc2.frequency.value = 92;
+        const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 280;
+        engGain = audioCtx.createGain(); engGain.gain.value = 0;
+        engOsc1.connect(filter); engOsc2.connect(filter); filter.connect(engGain); engGain.connect(audioCtx.destination);
+        engOsc1.start(); engOsc2.start();
+      } catch (e) {}
+    }
+
+    function updateEngineSound() {
+      if (!audioCtx || !engGain) return;
+      if (state.mode !== 'playing') { engGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.12); return; }
+      const kmh = Math.abs(state.speed) * 3.1;
+      const revBonus = state.speed < -0.5 ? 18 : 0;
+      const lowBonus = state.driveMode === '4L' ? 14 : 0;
+      const gearMod = (kmh % 34) / 34;
+      const freq = 42 + gearMod * 58 + kmh * 0.34 + revBonus + lowBonus;
+      engOsc1.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.06);
+      engOsc2.frequency.setTargetAtTime(freq * 1.98, audioCtx.currentTime, 0.06);
+      const vol = Math.min(0.09, 0.02 + (input.forward || input.back ? 0.035 : 0) + kmh * 0.0003);
+      engGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.08);
+    }
+
+    function playHorn() {
+      initAudio(); if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [392, 493.88].forEach((f) => {
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.value = f;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.exponentialRampToValueAtTime(0.075, now + 0.02);
+        g.gain.setValueAtTime(0.075, now + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.36);
+      });
+    }
+
+    const HIJAZ = [293.66, 311.13, 369.99, 392.00, 440.00, 466.16, 554.37, 587.33];
+    let radioStep = 0;
+    function toggleRadio() {
+      initAudio();
+      state.radioOn = !state.radioOn;
+      document.getElementById('radio-icon').textContent = state.radioOn ? '🔊' : '🔇';
+      if (state.radioOn) {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        showToast('📻', 'تم تشغيل الراديو المحلي');
+        radioTimer = setInterval(() => {
+          if (!state.radioOn || !audioCtx) return;
+          const idx = [0, 2, 3, 4, 3, 2, 1, 0, 4, 5, 4, 3, 2, 0][radioStep++ % 14];
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'triangle'; osc.frequency.value = HIJAZ[idx];
+          const now = audioCtx.currentTime;
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.04, now + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.55);
+        }, 620);
+      } else {
+        clearInterval(radioTimer); radioTimer = null;
+        showToast('🔇', 'تم إيقاف الراديو');
+      }
+    }
+
+    // =========================================================================
+    // إعداد مشهد Three.js + الإضاءة + السماء
+    // =========================================================================
+    const container = document.getElementById('game-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xd0d9dc, 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.15, 950);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1.5, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const skyCanvas = document.createElement('canvas'); skyCanvas.width = 4; skyCanvas.height = 256;
+    const skyCtx = skyCanvas.getContext('2d');
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(760, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    scene.add(skyDome);
+
+    function updateSkyGradient(t, m, b) {
+      const grad = skyCtx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, '#' + t.toString(16).padStart(6, '0'));
+      grad.addColorStop(0.5, '#' + m.toString(16).padStart(6, '0'));
+      grad.addColorStop(0.76, '#' + b.toString(16).padStart(6, '0'));
+      grad.addColorStop(1.0, '#' + b.toString(16).padStart(6, '0'));
+      skyCtx.fillStyle = grad; skyCtx.fillRect(0, 0, 4, 256); skyTex.needsUpdate = true;
+    }
+
+    const ambientLight = new THREE.HemisphereLight(0xffffff, 0x8a6d4b, 0.8);
+    scene.add(ambientLight);
+    const sunLight = new THREE.DirectionalLight(0xfff8e8, 1.85);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    const sd = 60;
+    sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+    sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 300;
+    scene.add(sunLight); scene.add(sunLight.target);
+
+    // =========================================================================
+    // بناء العالم المفتوح (بدون حواجز جانبية + طعوس + طريق + نخيل + خيمة)
+    // =========================================================================
+    const sandTex = createSandTextures();
+    const asphaltTex = createAsphaltTexture();
+
+    function buildWorld() {
+      // أرضية الصحراء والطعوس الواسعة
+      const segs = 140;
+      const terGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
+      terGeo.rotateX(-Math.PI / 2);
+      const pos = terGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i);
+        pos.setY(i, getTerrainHeight(x, z));
+      }
+      terGeo.computeVertexNormals();
+      const terMesh = new THREE.Mesh(terGeo, new THREE.MeshStandardMaterial({
+        map: sandTex.map, bumpMap: sandTex.bumpMap, bumpScale: 0.14, roughness: 0.94, metalness: 0.02
+      }));
+      terMesh.receiveShadow = true;
+      scene.add(terMesh);
+
+      // شريط الطريق الإسلفتي المفتوح (فوق الرمل مباشرة بدون أي حواجز)
+      const rSegs = 200;
+      const rPos = [], rUV = [], rIdx = [];
+      for (let i = 0; i <= rSegs; i++) {
+        const z = -WORLD_SIZE * 0.44 + (i / rSegs) * (WORLD_SIZE * 0.88);
+        const cx = getRoadCenterX(z);
+        const hL = getTerrainHeight(cx - ROAD_WIDTH / 2, z);
+        const hR = getTerrainHeight(cx + ROAD_WIDTH / 2, z);
+        rPos.push(cx - ROAD_WIDTH / 2, hL + 0.08, z, cx + ROAD_WIDTH / 2, hR + 0.08, z);
+        rUV.push(0, i * 0.35, 1, i * 0.35);
+        if (i < rSegs) { const r = i * 2; rIdx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); }
+      }
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+      roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rUV, 2));
+      roadGeo.setIndex(rIdx); roadGeo.computeVertexNormals();
+      const roadMesh = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({
+        map: asphaltTex, roughness: 0.86, metalness: 0.05
+      }));
+      roadMesh.receiveShadow = true;
+      scene.add(roadMesh);
+
+      // أشجار نخيل وسمر متفرقة في الصحراء (بعيداً عن الطريق)
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f34, roughness: 0.95 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b6e32, roughness: 0.85, flatShading: true });
+      for (let i = 0; i < 65; i++) {
+        const tx = (Math.random() - 0.5) * WORLD_SIZE * 0.72;
+        const tz = (Math.random() - 0.5) * WORLD_SIZE * 0.72;
+        if (Math.abs(tx - getRoadCenterX(tz)) < ROAD_WIDTH + 10) continue;
+        const ty = getTerrainHeight(tx, tz);
+        const g = new THREE.Group(); g.position.set(tx, ty, tz);
+        const h = 4.5 + Math.random() * 3.5;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, h, 7), trunkMat);
+        trunk.position.y = h / 2; trunk.castShadow = true;
+        g.add(trunk);
+        for (let l = 0; l < 5; l++) {
+          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.8, 5), leafMat);
+          leaf.position.y = h; leaf.rotation.z = 1.1; leaf.rotation.y = (l / 5) * Math.PI * 2;
+          g.add(leaf);
+        }
+        scene.add(g);
+      }
+
+      // خيمة يمنية / عربية بسيطة في منطقة الطعوس
+      const tentX = 52, tentZ = -35;
+      const tentY = getTerrainHeight(tentX, tentZ);
+      const tent = new THREE.Group(); tent.position.set(tentX, tentY, tentZ);
+      const tentCloth = new THREE.Mesh(
+        new THREE.ConeGeometry(7.2, 4.2, 4),
+        new THREE.MeshStandardMaterial({ color: 0x332721, roughness: 0.95 })
+      );
+      tentCloth.position.y = 2.0; tentCloth.rotation.y = Math.PI / 4; tentCloth.castShadow = true;
+      const carpet = new THREE.Mesh(new THREE.BoxGeometry(8, 0.12, 6), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.9 }));
+      carpet.position.set(0, 0.06, 5.5);
+      tent.add(tentCloth, carpet);
+      scene.add(tent);
+
+      // محطة وقود صحراوية بسيطة بجانب الطريق
+      const sZ = -85; const sX = getRoadCenterX(sZ) + ROAD_WIDTH + 9;
+      const sY = getTerrainHeight(sX, sZ);
+      const station = new THREE.Group(); station.position.set(sX, sY, sZ);
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(10, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0xe0a63b, roughness: 0.5 }));
+      canopy.position.y = 5.4; canopy.castShadow = true;
+      const pMat = new THREE.MeshStandardMaterial({ color: 0x1e6b45, roughness: 0.6 });
+      [-4, 4].forEach((px) => [-4.5, 4.5].forEach((pz) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.4, 0.6), pMat);
+        p.position.set(px, 2.7, pz); station.add(p);
+      }));
+      station.add(canopy); scene.add(station);
+    }
+
+    buildWorld();
+
+    // =========================================================================
+    // جزيئات الغبار والرمل المتطاير خلف الإطارات الأربعة
+    // =========================================================================
+    const dustPool = [];
+    const dustGeo = new THREE.SphereGeometry(0.36, 6, 6);
+    for (let i = 0; i < 64; i++) {
+      const m = new THREE.Mesh(dustGeo, new THREE.MeshBasicMaterial({ color: 0xd9b27c, transparent: true, opacity: 0 }));
+      m.visible = false; scene.add(m);
+      dustPool.push({ mesh: m, life: 0, vx: 0, vy: 0, vz: 0 });
+    }
+    let dustIdx = 0;
+    function spawnDust(x, y, z, colorHex = 0xd9b27c) {
+      const d = dustPool[dustIdx++ % dustPool.length];
+      d.mesh.position.set(x + (Math.random() - 0.5) * 0.5, y + 0.2, z + (Math.random() - 0.5) * 0.5);
+      d.mesh.scale.setScalar(0.65);
+      d.mesh.material.color.setHex(colorHex);
+      d.mesh.material.opacity = 0.55;
+      d.mesh.visible = true;
+      d.life = 0.72;
+      d.vx = (Math.random() - 0.5) * 1.6;
+      d.vy = 1.4 + Math.random() * 1.4;
+      d.vz = (Math.random() - 0.5) * 1.6;
+    }
+
+    // =========================================================================
+    // بناء مجسم تويوتا لاندكروزر 79 بيك أب (الشاص) بدقة هندسية عالية
+    // =========================================================================
+    const carGroup = new THREE.Group();
+    const carBody = new THREE.Group();
+    const fallbackGroup = new THREE.Group();
+    const externalGroup = new THREE.Group();
+    carBody.add(fallbackGroup);
+    carBody.add(externalGroup);
+    carGroup.add(carBody);
+    scene.add(carGroup);
+
+    const tireTreadTex = createTireTreadTexture();
+    const plateTex = createLicensePlateTexture();
+    const toyotaGrilleTex = createToyotaTextTexture('TOYOTA', '#1e2024', '#e5e7eb', 512, 110);
+    const toyotaTailTex = createToyotaTextTexture('TOYOTA', state.carColor, '#f8fafc', 512, 110);
+
+    let paintMat = null, stripeMat = null, wheelMeshes = [], externalWheelMeshes = [];
+    let headlightL = null, headlightR = null, brakeLightMat = null, reverseLightMat = null;
+    let usingExternalModel = false;
+    let externalBaseScale = 1.0;
+    let externalScaleMultiplier = 1.0;
+    let loadedModelRoot = null;
+      tire.rotation.z = Math.PI / 2; tire.castShadow = true;
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.38, 16), rimMat);
+      rim.rotation.z = Math.PI / 2;
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.41, 12), hubMat);
+      hub.rotation.z = Math.PI / 2;
+      // 6 مسامير للجنط
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 6), hubMat);
+        lug.rotation.z = Math.PI / 2;
+        lug.position.set(0, Math.sin(ang) * 0.17, Math.cos(ang) * 0.17);
+        wg.add(lug);
+      }
+      wg.add(tire, rim, hub);
+      return wg;
+    }
+
+    function buildShas() {
+      while (fallbackGroup.children.length > 0) fallbackGroup.remove(fallbackGroup.children[0]);
+      wheelMeshes = [];
+
+      paintMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(state.carColor),
+        roughness: 0.24, metalness: 0.42, clearcoat: 0.72, clearcoatRoughness: 0.16
+      });
+      stripeMat = new THREE.MeshPhysicalMaterial({
+        map: createShasStripeTexture(state.carColor, state.showStripes, state.stripeStyle),
+        roughness: 0.24, metalness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.18
+      });
+      const tailLogoTex = createToyotaTextTexture('TOYOTA', state.carColor, '#ffffff', 512, 110);
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6ebf0, metalness: 0.96, roughness: 0.12 });
+      const matteBlack = new THREE.MeshStandardMaterial({ color: 0x1d1f24, roughness: 0.86, metalness: 0.12 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x172433, roughness: 0.06, metalness: 0.9, transparent: true, opacity: 0.74 });
+      const interiorMat = new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.9 });
+      const headLampMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
+      const amberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      brakeLightMat = new THREE.MeshBasicMaterial({ color: 0x8a1616 });
+      reverseLightMat = new THREE.MeshBasicMaterial({ color: 0x4b5563 });
+
+      // 1. الشاصي السفلي والدفرنس الأمامي والخلفي
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.22, 4.9), matteBlack);
+      frame.position.set(0, 0.6, 0); fallbackGroup.add(frame);
+
+      [-1.58, 1.58].forEach((az) => {
+        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.98, 10), matteBlack);
+        axle.rotation.z = Math.PI / 2; axle.position.set(0, 0.49, az);
+        const diff = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), matteBlack);
+        diff.position.set(az < 0 ? -0.18 : 0.18, 0.49, az);
+        fallbackGroup.add(axle, diff);
+      });
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), chromeMat);
+      exhaust.rotation.x = Math.PI / 2; exhaust.position.set(0.7, 0.46, 2.25); fallbackGroup.add(exhaust);
+
+      // 2. المقدمة المربعة الطويلة (LC79 Boxy Front)
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.64, 1.58), paintMat);
+      hood.position.set(0, 1.08, -1.66); hood.castShadow = true;
+      const hoodBulge = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.12, 1.18), paintMat);
+      hoodBulge.position.set(0, 1.44, -1.64);
+      const hoodScoop = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.34), matteBlack);
+      hoodScoop.position.set(0, 1.51, -1.66);
+      fallbackGroup.add(hood, hoodBulge, hoodScoop);
+
+      // الشبك الأمامي بكتابة TOYOTA واضحة
+      const grilleFrame = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.46, 0.08), chromeMat);
+      grilleFrame.position.set(0, 1.07, -2.47);
+      const grillePlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.18, 0.36),
+        new THREE.MeshBasicMaterial({ map: toyotaGrilleTex })
+      );
+      grillePlate.position.set(0, 1.07, -2.515); grillePlate.rotation.y = Math.PI;
+      fallbackGroup.add(grilleFrame, grillePlate);
+
+      // المصابيح الأمامية والإشارات البرتقالية
+      [-0.8, 0.8].forEach((x) => {
+        const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.08), chromeMat);
+        bezel.position.set(x, 1.08, -2.47);
+        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16), headLampMat);
+        lamp.rotation.x = Math.PI / 2; lamp.position.set(x, 1.08, -2.51);
+        const sig = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.12), amberMat);
+        sig.position.set(x + Math.sign(x) * 0.17, 1.06, -2.43);
+        fallbackGroup.add(bezel, lamp, sig);
+      });
+
+      // الصدام الفولاذي الأمامي + ونش + خطافات حمراء + دعامية اختيارية
+      const fBumper = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.28, 0.34), matteBlack);
+      fBumper.position.set(0, 0.68, -2.54); fBumper.castShadow = true;
+      const winch = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.18), chromeMat);
+      winch.position.set(0, 0.78, -2.64);
+      fallbackGroup.add(fBumper, winch);
+
+      [-0.58, 0.58].forEach((x) => {
+        const hook = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+        hook.position.set(x, 0.58, -2.68);
+        const fog = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 12), headLampMat);
+        fog.rotation.x = Math.PI / 2; fog.position.set(x * 1.32, 0.68, -2.7);
+        fallbackGroup.add(hook, fog);
+      });
+
+      if (state.showBullbar) {
+        const barTop = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.72, 10), matteBlack);
+        barTop.rotation.z = Math.PI / 2; barTop.position.set(0, 1.18, -2.68);
+        const barL = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.58, 8), matteBlack);
+        barL.position.set(-0.56, 0.92, -2.68);
+        const barR = barL.clone(); barR.position.x = 0.56;
+        fallbackGroup.add(barTop, barL, barR);
+      }
+
+      const fPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.18), new THREE.MeshBasicMaterial({ map: plateTex }));
+      fPlate.position.set(0, 0.68, -2.72); fPlate.rotation.y = Math.PI;
+      fallbackGroup.add(fPlate);
+
+      // رفارف عريضة (Over-fenders) وعتبات جانبية
+      [-1.06, 1.06].forEach((x) => {
+        const ff = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 1.12), matteBlack); ff.position.set(x, 0.98, -1.58);
+        const rf = ff.clone(); rf.position.z = 1.58;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 1.52), matteBlack); step.position.set(x * 0.98, 0.52, -0.1);
+        fallbackGroup.add(ff, rf, step);
+      });
+
+      // 3. الغمارة (كابينة الشاص المربعة)
+      const cabBody = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.58, 1.52), stripeMat);
+      cabBody.position.set(0, 1.04, -0.16); cabBody.castShadow = true;
+      const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.12, 1.38), paintMat);
+      cabRoof.position.set(0, 2.02, -0.12); cabRoof.castShadow = true;
+      const glassBox = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.66, 1.34), glassMat);
+      glassBox.position.set(0, 1.66, -0.12);
+      fallbackGroup.add(cabBody, cabRoof, glassBox);
+
+      // مسّاحات زجاج (Wipers)
+      [-0.36, 0.28].forEach((x) => {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.03, 0.04), matteBlack);
+        w.position.set(x, 1.36, -0.82); w.rotation.z = 0.08;
+        fallbackGroup.add(w);
+      });
+
+      // داخلية الغمارة (مقاعد، دركسون، طبلون)
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.3, 0.42), interiorMat);
+      dash.position.set(0, 1.3, -0.58);
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.028, 6, 14), matteBlack);
+      wheel.position.set(0.46, 1.46, -0.34); wheel.rotation.x = 0.5;
+      const seatL = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.6, 0.48), interiorMat); seatL.position.set(-0.44, 1.24, 0.18);
+      const seatR = seatL.clone(); seatR.position.x = 0.44;
+      fallbackGroup.add(dash, wheel, seatL, seatR);
+
+      // شنيور هواء (Snorkel) يمين الزجاج + مرايا + أنتينا
+      const snk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 1.3, 8), matteBlack);
+      snk.position.set(-1.02, 1.54, -0.82); snk.rotation.x = -0.16;
+      const snkHead = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.22), matteBlack);
+      snkHead.position.set(-1.02, 2.15, -0.74);
+      const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.016, 1.22, 6), chromeMat);
+      antenna.position.set(0.88, 1.96, -1.06);
+      fallbackGroup.add(snk, snkHead, antenna);
+
+      [-1.12, 1.12].forEach((x) => {
+        const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), matteBlack); stalk.position.set(x * 0.94, 1.44, -0.72);
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.16), chromeMat); mir.position.set(x * 1.06, 1.48, -0.72);
+        fallbackGroup.add(stalk, mir);
+      });
+
+      // 4. الحوض الخلفي المجوّف مع باب خلفي مكتوب عليه TOYOTA
+      const bedLen = 2.02, bedZ = 1.56;
+      const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, bedLen), matteBlack);
+      bedFloor.position.set(0, 0.82, bedZ);
+      const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, bedLen), stripeMat);
+      sideL.position.set(-0.9, 1.08, bedZ); sideL.castShadow = true;
+      const sideR = sideL.clone(); sideR.position.x = 0.9;
+      const tailGate = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.58, 0.14), paintMat);
+      tailGate.position.set(0, 1.08, bedZ + bedLen / 2 - 0.05);
+      const tailLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.3, 0.28),
+        new THREE.MeshBasicMaterial({ map: tailLogoTex })
+      );
+      tailLogo.position.set(0, 1.08, bedZ + bedLen / 2 + 0.025);
+      fallbackGroup.add(bedFloor, sideL, sideR, tailGate, tailLogo);
+
+      // حمولة الحوض القابلة للتفعيل/الإلغاء
+      if (state.showCargo) {
+        const tarp = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.4, 0.96), new THREE.MeshStandardMaterial({ color: 0x7c6f5b, roughness: 0.95 }));
+        tarp.position.set(0, 1.1, 1.14);
+        const jerry = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.24), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.48 }));
+        jerry.position.set(-0.56, 1.12, 1.98);
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.46), new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.9 }));
+        crate.position.set(0.46, 1.08, 1.92);
+        const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.24, 18), matteBlack);
+        spare.position.set(0, 1.12, 2.02); spare.rotation.z = Math.PI / 2;
+        fallbackGroup.add(tarp, jerry, crate, spare);
+      }
+
+      // 5. الصدام الخلفي والأنوار الخلفية الثلاثية (فرامل / إشارة / ريوس أبيض)
+      const rBumper = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.22, 0.24), chromeMat);
+      rBumper.position.set(0, 0.66, 2.6); fallbackGroup.add(rBumper);
+
+      [-0.84, 0.84].forEach((x) => {
+        const tlRed = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.08), brakeLightMat);
+        tlRed.position.set(x, 1.02, 2.58);
+        const tlAmb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.08), amberMat);
+        tlAmb.position.set(x, 0.86, 2.58);
+        const tlRev = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.08), reverseLightMat);
+        tlRev.position.set(x, 0.76, 2.58);
+        fallbackGroup.add(tlRed, tlAmb, tlRev);
+      });
+      const rPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.18), new THREE.MeshBasicMaterial({ map: plateTex }));
+      rPlate.position.set(0, 0.66, 2.73); fallbackGroup.add(rPlate);
+
+      // 6. مصابيح أمامية كاشفة لليل
+      headlightL = new THREE.SpotLight(0xfff1c1, 0, 88, Math.PI / 5, 0.42);
+      headlightL.position.set(-0.78, 1.08, -2.5); headlightL.target.position.set(-0.78, 0.2, -32);
+      headlightR = new THREE.SpotLight(0xfff1c1, 0, 88, Math.PI / 5, 0.42);
+      headlightR.position.set(0.78, 1.08, -2.5); headlightR.target.position.set(0.78, 0.2, -32);
+      fallbackGroup.add(headlightL, headlightL.target, headlightR, headlightR.target);
+
+      // 7. العجلات الأربع الكبيرة (Off-road)
+      [[-1.06, 0.49, -1.58], [1.06, 0.49, -1.58], [-1.06, 0.49, 1.58], [1.06, 0.49, 1.58]].forEach(([x, y, z]) => {
+        const w = buildWheel(); w.position.set(x, y, z);
+        fallbackGroup.add(w); wheelMeshes.push(w);
+      });
+
+      fallbackGroup.visible = !usingExternalModel;
+      applyEnvironment();
+    }
+
+    buildShas();
+
+    // =========================================================================
+    // تحميل مجسم الهايلوكس الخارجي (glTF / GLB) تلقائياً أو من الجهاز
+    // =========================================================================
+    const gltfLoader = new GLTFLoader();
+    const maxAniso = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4;
+
+    function updateModelStatusUI(garageText, hudText, progressPct = null) {
+      const gEl = document.getElementById('model-status-garage');
+      const hEl = document.getElementById('hud-model-badge');
+      const pw = document.getElementById('model-progress-wrap');
+      const pb = document.getElementById('model-progress-bar');
+      if (gEl) gEl.textContent = garageText;
+      if (hEl) hEl.textContent = hudText;
+      if (pw && pb) {
+        if (progressPct !== null && progressPct >= 0 && progressPct < 100) {
+          pw.classList.remove('hidden');
+          pb.style.width = `${Math.round(progressPct)}%`;
+        } else {
+          pw.classList.add('hidden');
+        }
+      }
+    }
+
+    function applyExternalScaleAndGround() {
+      if (!loadedModelRoot) return;
+      loadedModelRoot.scale.setScalar(externalBaseScale * externalScaleMultiplier);
+      loadedModelRoot.position.set(0, 0, 0);
+      loadedModelRoot.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(loadedModelRoot);
+      const center = box.getCenter(new THREE.Vector3());
+      loadedModelRoot.position.x -= center.x;
+      loadedModelRoot.position.z -= center.z;
+      loadedModelRoot.position.y -= box.min.y;
+    }
+
+    function loadVehicleGLTF(url, label = './models/hilux/scene.gltf') {
+      updateModelStatusUI(`جاري تحميل ${label} ...`, 'جاري التحميل...', 5);
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          const root = gltf.scene;
+          externalWheelMeshes = [];
+
+          // تفعيل الظلال وتحسين الخامات والأنعكاس
+          root.traverse((obj) => {
+            if (obj.isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              mats.forEach((m) => {
+                if (!m) return;
+                if ('envMapIntensity' in m) m.envMapIntensity = 1.15;
+                if (m.map) m.map.anisotropy = maxAniso;
+                if (m.normalMap) m.normalMap.anisotropy = maxAniso;
+              });
+              const nm = (obj.name || '').toLowerCase();
+              if (nm.includes('wheel') || nm.includes('tire') || nm.includes('tyre') || nm.includes('rim')) {
+                externalWheelMeshes.push(obj);
+              }
+            }
+          });
+
+          // حساب الأبعاد وتوحيد المقياس ليكون طول السيارة ~4.9م
+          root.updateMatrixWorld(true);
+          const rawBox = new THREE.Box3().setFromObject(root);
+          const rawSize = rawBox.getSize(new THREE.Vector3());
+          const maxHoriz = Math.max(rawSize.x, rawSize.z, 0.001);
+          externalBaseScale = 4.9 / maxHoriz;
+          loadedModelRoot = root;
+
+          // مسح أي مجسم خارجي سابق
+          while (externalGroup.children.length > 0) externalGroup.remove(externalGroup.children[0]);
+          externalGroup.add(root);
+          applyExternalScaleAndGround();
+
+          usingExternalModel = true;
+          fallbackGroup.visible = false;
+          externalGroup.visible = true;
+          updateModelStatusUI(`✅ تم تحميل: ${label}`, 'هايلوكس glTF ✅', 100);
+          showToast('🚙', 'تم تحميل مجسم الهايلوكس الواقعي بنجاح!');
+        },
+        (xhr) => {
+          if (xhr.total > 0) {
+            const pct = (xhr.loaded / xhr.total) * 100;
+            updateModelStatusUI(`جاري تحميل ${label} (${Math.round(pct)}%)`, `تحميل ${Math.round(pct)}%`, pct);
+          }
+        },
+        () => {
+          usingExternalModel = false;
+          fallbackGroup.visible = true;
+          externalGroup.visible = false;
+          updateModelStatusUI('⚠️ لم يُعثر على scene.gltf — يعمل المجسم المدمج', 'المجسم المدمج', null);
+        }
+      );
+    }
+
+    // تحميل تلقائي عند فتح الصفحة
+    loadVehicleGLTF('./models/hilux/scene.gltf', './models/hilux/scene.gltf');
+      const bX = state.x + Math.sin(state.yaw) * 1.8;
+      const bZ = state.z + Math.cos(state.yaw) * 1.8;
+      const targetPitch = Math.atan2(getTerrainHeight(fX, fZ) - getTerrainHeight(bX, bZ), 3.6);
+
+      const rX = state.x + Math.cos(state.yaw) * 1.1;
+      const rZ = state.z - Math.sin(state.yaw) * 1.1;
+      const lX = state.x - Math.cos(state.yaw) * 1.1;
+      const lZ = state.z + Math.sin(state.yaw) * 1.1;
+      const targetRoll = Math.atan2(getTerrainHeight(lX, lZ) - getTerrainHeight(rX, rZ), 2.2);
+
+      state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 10);
+      state.roll += (targetRoll - state.roll) * Math.min(1, dt * 10);
+
+      // ميلان الهيكل الديناميكي (التعليق)
+      state.bodyRollDyn += (state.steering * speedFactor * 0.085 - state.bodyRollDyn) * Math.min(1, dt * 8);
+      // دوران العجلات (المدمج + الخارجي إن وُجد)
+      wheelMeshes.forEach((w, idx) => {
+        w.rotation.x -= state.speed * dt * 0.6;
+        if (idx < 2) w.rotation.y = state.steering * 0.38;
+      });
+      externalWheelMeshes.forEach((w) => {
+        w.rotation.x -= state.speed * dt * 0.6;
+      });
+
+      // أنوار الفرامل والريوس البيضاء
+      if (brakeLightMat) brakeLightMat.color.setHex(input.brake || (input.back && state.speed > 0) ? 0xff2626 : 0x7a1616);
+      if (reverseLightMat) reverseLightMat.color.setHex(state.speed < -0.4 ? 0xffffff : 0x4b5563);
+
+      // تطاير الرمل الذهبي خلف الإطارات في الطعوس
+      if (state.onSand && Math.abs(state.speed) > 4 && Math.random() > 0.3) {
+        const rearX = state.x + Math.sin(state.yaw) * 1.7;
+        const rearZ = state.z + Math.cos(state.yaw) * 1.7;
+        spawnDust(rearX, state.y, rearZ, 0xd9b27c);
+      }
+
+      updateCarTransform();
+      updateHUD();
+      updateEngineSound();
+    }
+
+    const minimapCtx = document.getElementById('minimap').getContext('2d');
+    function updateHUD() {
+      const kmh = Math.round(Math.abs(state.speed) * 3.1);
+      document.getElementById('hud-speed').textContent = kmh;
+      const gear = state.speed < -0.35 ? 'R' : (kmh < 2 ? (state.manualReverse ? 'R' : 'N') : String(Math.min(5, Math.ceil(kmh / 28))));
+      const gearEl = document.getElementById('hud-gear');
+      gearEl.textContent = gear;
+      gearEl.className = gear === 'R' ? 'text-rose-400' : 'text-amber-200';
+      document.getElementById('hud-rpm-bar').style.width = `${Math.min(100, 12 + ((kmh % 28) / 28) * 84)}%`;
+      document.getElementById('hud-surface').textContent = state.onSand ? 'رمل طعوس 🏜️' : 'إسفلت 🛣️';
+      document.getElementById('hud-drive').textContent = state.driveMode === '4L' ? '4L • دبل ثقيل' : (state.driveMode === '4H' ? '4H • دفع رباعي' : '2H • خلفي');
+      document.getElementById('hud-4x4-badge').textContent = state.driveMode;
+      document.getElementById('hud-elev').textContent = Math.max(0, Math.round(state.y + 8));
+
+      // خريطة مصغرة
+      minimapCtx.clearRect(0, 0, 112, 112);
+      minimapCtx.strokeStyle = '#9ca3af'; minimapCtx.lineWidth = 4;
+      minimapCtx.beginPath();
+      for (let i = -8; i <= 8; i++) {
+        const dz = state.z + i * 16;
+        const rx = 56 + (getRoadCenterX(dz) - state.x) * 0.45;
+        const ry = 56 + i * 6.5;
+        if (i === -8) minimapCtx.moveTo(rx, ry); else minimapCtx.lineTo(rx, ry);
+      }
+      minimapCtx.stroke();
+      minimapCtx.save(); minimapCtx.translate(56, 56); minimapCtx.rotate(-state.yaw);
+      minimapCtx.fillStyle = '#f2c15d';
+      minimapCtx.beginPath(); minimapCtx.moveTo(0, -7); minimapCtx.lineTo(5, 6); minimapCtx.lineTo(-5, 6); minimapCtx.closePath(); minimapCtx.fill();
+      minimapCtx.restore();
+    }
+
+    // =========================================================================
+    // الكاميرا (دوران حر في الكراج + 4 زوايا أثناء القيادة)
+    // =========================================================================
+    let orbitYaw = 0.72, orbitPitch = 0.25, isDragging = false, lastDragX = 0, lastDragY = 0;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => { isDragging = true; lastDragX = e.clientX; lastDragY = e.clientY; });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging || (state.mode !== 'garage' && state.mode !== 'menu')) return;
+      orbitYaw -= (e.clientX - lastDragX) * 0.008;
+      orbitPitch = Math.max(0.08, Math.min(0.85, orbitPitch + (e.clientY - lastDragY) * 0.006));
+      lastDragX = e.clientX; lastDragY = e.clientY;
+    });
+
+    function updateCamera(dt) {
+      if (state.mode === 'menu' || state.mode === 'garage') {
+        if (!isDragging) orbitYaw += dt * (state.mode === 'garage' ? 0.25 : 0.2);
+        const r = state.mode === 'garage' ? 7.2 : 8.4;
+        camera.position.set(
+          state.x + Math.sin(orbitYaw) * Math.cos(orbitPitch) * r,
+          state.y + 1.4 + Math.sin(orbitPitch) * r,
+          state.z + Math.cos(orbitYaw) * Math.cos(orbitPitch) * r
+        );
+        camera.lookAt(state.x, state.y + 1.15, state.z);
+      } else if (state.cameraMode === 2) {
+        // كبوت
+        const hx = state.x - Math.sin(state.yaw) * 0.55;
+        const hz = state.z - Math.cos(state.yaw) * 0.55;
+        camera.position.set(hx, state.y + 1.98, hz);
+        camera.lookAt(hx - Math.sin(state.yaw) * 24, state.y + 1.1 + Math.sin(state.pitch) * 6, hz - Math.cos(state.yaw) * 24);
+      } else if (state.cameraMode === 3) {
+        // داخلية / مقصورة
+        const ix = state.x + Math.cos(state.yaw) * 0.42 - Math.sin(state.yaw) * 0.12;
+        const iz = state.z - Math.sin(state.yaw) * 0.42 - Math.cos(state.yaw) * 0.12;
+        camera.position.set(ix, state.y + 1.72, iz);
+        camera.lookAt(ix - Math.sin(state.yaw) * 20, state.y + 1.38 + Math.sin(state.pitch) * 5, iz - Math.cos(state.yaw) * 20);
+      } else {
+        const dist = state.cameraMode === 0 ? 7.2 : 10.6;
+        const h = state.cameraMode === 0 ? 3.2 : 4.6;
+        const sign = state.speed < -1.0 ? -1 : 1;
+        const tx = state.x + Math.sin(state.yaw) * dist * sign;
+        const tz = state.z + Math.cos(state.yaw) * dist * sign;
+        const ty = Math.max(getTerrainHeight(tx, tz) + 1.5, state.y + h);
+        camera.position.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 7));
+        camera.lookAt(state.x, state.y + 1.35, state.z);
+      }
+
+      const sp = TIME_MODES[state.timeMode]?.pos || [70, 140, 60];
+      sunLight.position.set(state.x + sp[0], state.y + sp[1], state.z + sp[2]);
+      sunLight.target.position.set(state.x, state.y, state.z);
+      skyDome.position.copy(camera.position);
+    }
+
+    function updateDust(dt) {
+      dustPool.forEach((d) => {
+        if (d.life <= 0) return;
+        d.life -= dt;
+        d.mesh.position.x += d.vx * dt;
+        d.mesh.position.y += d.vy * dt;
+        d.mesh.position.z += d.vz * dt;
+        d.mesh.scale.addScalar(dt * 2.5);
+        d.mesh.material.opacity = Math.max(0, d.life * 0.65);
+        if (d.life <= 0) d.mesh.visible = false;
+      });
+    }
+
+    let lastT = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+      if (state.mode === 'playing') updatePhysics(dt);
+      updateCamera(dt);
+      updateDust(dt);
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // الواجهات والأزرار
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(icon, text) {
+      const el = document.getElementById('toast-msg');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-text').textContent = text;
+      el.classList.remove('opacity-0', '-translate-y-3'); el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.add('opacity-0', '-translate-y-3'); el.classList.remove('opacity-100', 'translate-y-0'); }, 2200);
+    }
+
+    function renderGarageUI() {
+      const cl = document.getElementById('color-list'); cl.innerHTML = '';
+      CAR_COLORS.forEach((c) => {
+        const b = document.createElement('button'); b.title = c.name;
+        const active = state.carColor.toLowerCase() === c.hex.toLowerCase();
+        b.className = `w-9 h-9 rounded-full border-2 transition-transform ${active ? 'border-amber-300 scale-110' : 'border-white/30'}`;
+        b.style.backgroundColor = c.hex;
+        b.onclick = () => {
+          state.carColor = c.hex; state.stripeStyle = c.stripe;
+          localStorage.setItem('yemen_shas_color', c.hex);
+          buildShas(); renderGarageUI();
+        };
+        cl.appendChild(b);
+      });
+      document.getElementById('stripes-state').textContent = state.showStripes ? 'مفعّل' : 'مخفي';
+      document.getElementById('cargo-state').textContent = state.showCargo ? 'مفعّل' : 'مخفي';
+      document.getElementById('bullbar-state').textContent = state.showBullbar ? 'مفعّل' : 'مخفي';
+      document.getElementById('spawn-state').textContent = state.spawnOnDunes ? 'الطعوس' : 'الإسفلت';
+    }
+
+    function renderEnvUI() {
+      const tb = document.getElementById('time-options'); tb.innerHTML = '';
+      Object.entries(TIME_MODES).forEach(([k, m]) => {
+        const b = document.createElement('button');
+        b.className = `py-2.5 px-3 rounded-xl border text-sm font-bold ${state.timeMode === k ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-white/5 border-white/10 text-white/85'}`;
+        b.textContent = `${m.icon} ${m.label}`;
+        b.onclick = () => { state.timeMode = k; applyEnvironment(); renderEnvUI(); };
+        tb.appendChild(b);
+      });
+      const wb = document.getElementById('weather-options'); wb.innerHTML = '';
+      Object.entries(WEATHER_MODES).forEach(([k, m]) => {
+        const b = document.createElement('button');
+        b.className = `py-2.5 px-3 rounded-xl border text-sm font-bold ${state.weatherMode === k ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-white/5 border-white/10 text-white/85'}`;
+        b.textContent = `${m.icon} ${m.label}`;
+        b.onclick = () => { state.weatherMode = k; applyEnvironment(); renderEnvUI(); };
+        wb.appendChild(b);
+      });
+    }
+
+    function cycleCamera() {
+      state.cameraMode = (state.cameraMode + 1) % 4;
+      const labels = ['قريبة', 'بعيدة', 'كبوت', 'داخلية'];
+      document.getElementById('cam-label').textContent = labels[state.cameraMode];
+      showToast('🎥', `كاميرا: ${labels[state.cameraMode]}`);
+    }
+
+    function toggle4x4() {
+      const modes = ['2H', '4H', '4L'];
+      state.driveMode = modes[(modes.indexOf(state.driveMode) + 1) % modes.length];
+      showToast('⚙️', state.driveMode === '4L' ? 'تم تشغيل الدبل الثقيل (4L)' : (state.driveMode === '4H' ? 'دفع رباعي خفيف (4H)' : 'دفع خلفي (2H)'));
+    }
+
+    function toggleReverseGear() {
+      state.manualReverse = !state.manualReverse;
+      showToast(state.manualReverse ? '↩️' : '⬆️', state.manualReverse ? 'تعشيق الريوس (R)' : 'تعشيق الأمام (D)');
+    }
+
+    document.getElementById('btn-start').onclick = () => {
+      initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      state.mode = 'playing'; resetCar();
+      document.getElementById('main-menu').classList.add('hidden-screen');
+      document.getElementById('modal-garage').classList.add('hidden-screen');
+      document.getElementById('hud').classList.remove('hidden-screen');
+      showToast('🏜️', 'انطلق بحرية بين الطريق والطعوس!');
+    };
+    document.getElementById('btn-open-garage').onclick = () => {
+      state.mode = 'garage'; renderGarageUI();
+      document.getElementById('main-menu').classList.add('hidden-screen');
+      document.getElementById('modal-garage').classList.remove('hidden-screen');
+    };
+    document.getElementById('toggle-stripes').onclick = () => { state.showStripes = !state.showStripes; buildShas(); renderGarageUI(); };
+    document.getElementById('toggle-cargo').onclick = () => { state.showCargo = !state.showCargo; buildShas(); renderGarageUI(); };
+    document.getElementById('toggle-bullbar').onclick = () => { state.showBullbar = !state.showBullbar; buildShas(); renderGarageUI(); };
+    document.getElementById('toggle-drive-spawn').onclick = () => { state.spawnOnDunes = !state.spawnOnDunes; resetCar(); renderGarageUI(); };
+    document.getElementById('btn-open-env').onclick = () => { renderEnvUI(); document.getElementById('modal-env').classList.remove('hidden-screen'); };
+    document.getElementById('btn-open-help').onclick = () => document.getElementById('modal-help').classList.remove('hidden-screen');
+    document.querySelectorAll('[data-close]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.getAttribute('data-close');
+        document.getElementById(id).classList.add('hidden-screen');
+        if (id === 'modal-garage' && state.mode === 'garage') {
+          state.mode = 'menu'; document.getElementById('main-menu').classList.remove('hidden-screen');
+        }
+      };
+    });
+
+    document.getElementById('btn-hud-gear').onclick = toggleReverseGear;
+    document.getElementById('btn-hud-4x4').onclick = toggle4x4;
+    document.getElementById('btn-hud-lights').onclick = () => { state.lightsOn = !state.lightsOn; updateHeadlights(); showToast('💡', state.lightsOn ? 'تم تشغيل الأنوار' : 'تم إطفاء الأنوار'); };
+    document.getElementById('btn-hud-horn').onclick = playHorn;
+    document.getElementById('btn-hud-radio').onclick = toggleRadio;
+    document.getElementById('btn-hud-cam').onclick = cycleCamera;
+    document.getElementById('btn-hud-garage').onclick = () => {
+      state.mode = 'garage'; renderGarageUI();
+      document.getElementById('hud').classList.add('hidden-screen');
+      document.getElementById('modal-garage').classList.remove('hidden-screen');
+    };
+    document.getElementById('btn-hud-menu').onclick = () => {
+      state.mode = 'menu';
+      document.getElementById('hud').classList.add('hidden-screen');
+      document.getElementById('main-menu').classList.remove('hidden-screen');
+    };
+
+    document.getElementById('input-local-gltf').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      loadVehicleGLTF(objUrl, file.name);
+    });
+
+    document.getElementById('scale-mult-slider').addEventListener('input', (e) => {
+      externalScaleMultiplier = parseFloat(e.target.value) || 1.0;
+      document.getElementById('scale-mult-val').textContent = `${externalScaleMultiplier.toFixed(2)}x`;
+      applyExternalScaleAndGround();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowup' || k === 'w') input.forward = true;
+      if (k === 'arrowdown' || k === 's') input.back = true;
+      if (k === 'arrowleft' || k === 'a') input.left = true;
+      if (k === 'arrowright' || k === 'd') input.right = true;
+      if (e.code === 'Space') { input.brake = true; if (state.mode === 'playing') e.preventDefault(); }
+      if (k === '4' && state.mode === 'playing') toggle4x4();
+      if (k === 'r' && state.mode === 'playing') toggleReverseGear();
+      if (k === 'c' && state.mode === 'playing') cycleCamera();
+      if (k === 'g' && state.mode === 'playing') {
+        state.mode = 'garage'; renderGarageUI();
+        document.getElementById('hud').classList.add('hidden-screen');
+        document.getElementById('modal-garage').classList.remove('hidden-screen');
+      }
+      if (k === 'l' && state.mode === 'playing') { state.lightsOn = !state.lightsOn; updateHeadlights(); }
+      if (k === 'h' && state.mode === 'playing') playHorn();
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowup' || k === 'w') input.forward = false;
+      if (k === 'arrowdown' || k === 's') input.back = false;
+      if (k === 'arrowleft' || k === 'a') input.left = false;
+      if (k === 'arrowright' || k === 'd') input.right = false;
+      if (e.code === 'Space') input.brake = false;
+    });
+
+    function bindTouch(id, key) {
+      const el = document.getElementById(id);
+      const on = (e) => { e.preventDefault(); input[key] = true; el.classList.add('active'); };
+      const off = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
+      el.addEventListener('touchstart', on, { passive: false });
+      el.addEventListener('touchend', off, { passive: false });
+      el.addEventListener('touchcancel', off, { passive: false });
+      el.addEventListener('mousedown', on);
+      el.addEventListener('mouseup', off);
+      el.addEventListener('mouseleave', off);
+    }
+    bindTouch('touch-gas', 'forward');
+    bindTouch('touch-brake', 'back');
+    bindTouch('touch-left', 'left');
+    bindTouch('touch-right', 'right');
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = () => {
+      resetCar();
+      applyEnvironment();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
+```
